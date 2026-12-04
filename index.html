@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EgoMoT: Mixture-of-Transformers for Transferring Egocentric Human Motion to Robot Policies</title>
+  <meta name="description" content="EgoMoT pretrains a dedicated egocentric human motion expert and keeps it active during robot control via layer-aligned asymmetric attention." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Sticky Navbar -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dots"><span class="dot-ego"></span><span class="dot-robot"></span></span>
+        <span><span class="ego">Ego</span><span class="mot">MoT</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#demos">Real-World Demos</a>
+        <a href="#gr1-demos">GR1 Demos</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header id="top" class="hero">
+    <div class="container">
+      <div class="hero-pill">
+        <span class="dot-ego"></span> Ego Expert
+        <span style="color:var(--ink-muted);">→</span>
+        <span class="dot-robot"></span> Robot Expert
+        <span style="color:var(--border-strong);">|</span>
+        <span>Mixture-of-Transformers VLA</span>
+      </div>
+
+      <h1>
+        <span class="ego">Ego</span><span class="mot">MoT</span>: Mixture-of-Transformers for Transferring Egocentric Human Motion to Robot Policies
+      </h1>
+
+      <div class="authors">
+        <span>Lingfeng Zhang<sup>1,2,3</sup></span>
+        <span>Chunkang Liu<sup>1</sup></span>
+        <span>Tianyi Zhang<sup>3</sup></span>
+        <span>Xiaojun Liang<sup>2</sup></span>
+        <span>Jie Hu<sup>3</sup></span>
+        <span>Wenbo Ding<sup>1</sup></span>
+      </div>
+
+      <div class="affiliations">
+        <span><sup>1</sup>Tsinghua University</span>
+        <span><sup>2</sup>Pengcheng Laboratory</span>
+        <span><sup>3</sup>Meituan Robotics</span>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="assets/papers/EgoMoT_paper.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
+        <a class="btn btn-ego" href="#demos">Real-World Demos</a>
+        <a class="btn btn-outline" href="#gr1-demos">GR1 Demos</a>
+        <a class="btn btn-outline" href="#bibtex">BibTeX</a>
+        <span class="btn btn-disabled" title="Code and checkpoints will be released upon publication">Code &amp; Models (Coming Soon)</span>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card robot-accent">
+          <div class="kpi-value">82.8%</div>
+          <div class="kpi-label">RoboCasa GR1 (24 Tasks)</div>
+          <div class="kpi-sub">+14.3 pp over no pretraining · SOTA</div>
+        </div>
+        <div class="kpi-card ego-accent">
+          <div class="kpi-value">66.0%</div>
+          <div class="kpi-label">Real-World SO-101 (5 Tasks)</div>
+          <div class="kpi-sub">+21.0 pp over capacity-matched robot-only</div>
+        </div>
+        <div class="kpi-card ego-accent">
+          <div class="kpi-value">2,000 hrs</div>
+          <div class="kpi-label">Egocentric Human Motion</div>
+          <div class="kpi-sub">Monotonic scaling (+7.2 pp from 12.5%→100%)</div>
+        </div>
+        <div class="kpi-card robot-accent">
+          <div class="kpi-value">0 Human</div>
+          <div class="kpi-label">Input at Deployment</div>
+          <div class="kpi-sub">Ego expert stays active autonomously</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Teaser & Abstract -->
+  <section id="abstract" class="section" style="padding-top:1.5rem;">
+    <div class="container" style="display:flex; flex-direction:column; gap:1.75rem;">
+      <div class="card figure-card">
+        <img src="assets/figures/figure1.png" alt="Motivation of EgoMoT" data-zoom />
+        <div class="figure-caption">
+          <strong>Motivation of EgoMoT.</strong> Without Ego pretraining, a robot policy learned from limited robot data struggles on manipulation tasks. EgoMoT first learns a reusable motion prior from large-scale egocentric human videos with a dedicated <span style="color:var(--ego-dark); font-weight:700;">Ego Expert</span>, which the <span style="color:var(--robot-dark); font-weight:700;">Robot Expert</span> reads at every layer during action generation—yielding consistent gains on both the 24-task GR1 benchmark and 5 real-world bimanual tasks.
+        </div>
+      </div>
+
+      <div class="abstract-card">
+        <h2 style="margin:0 0 0.65rem; font-size:1.15rem; font-weight:800; color:var(--ink);">Abstract</h2>
+        <p>
+          Egocentric human demonstrations offer a scalable source of manipulation experience, but differences in embodiment and action space complicate their use for robot control. Existing approaches either align human and robot actions into a shared space or use human data only as an initialization, leaving the learned motion knowledge without a direct path to robot action generation. We introduce <strong>EgoMoT</strong>, a vision-language-action framework that pretrains a dedicated motion expert on human data and keeps it active throughout robot control. EgoMoT couples a pretrained vision-language backbone with two independently parameterized experts: an <strong>Ego expert</strong> supervised to predict human hand-motion trajectories, and a <strong>Robot expert</strong> that generates action chunks through flow matching. Through layer-aligned asymmetric attention, the Robot expert reads the Ego expert's hidden features at every layer, transferring human motion representations while keeping separate action spaces and requiring no human input at deployment. Extensive experiments show that EgoMoT achieves state-of-the-art performance on the RoboCasa GR1 tabletop benchmark (<strong>82.8%</strong>) and consistently improves success across real-world manipulation tasks (<strong>66.0%</strong>), paving the way toward scalable robot learning from egocentric human experience.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Real-World Video Demos (All 5 Videos) -->
+  <section id="demos" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow ego-tone">Physical Robot Evaluation · Bimanual SO-101</div>
+        <h2 class="section-title">Real-World Manipulation Demos</h2>
+        <p class="section-subtitle">
+          All five autonomous bimanual SO-101 tasks (50 demonstrations per task, 20 matched evaluation trials per method). Play individually or control all five rollouts together.
+        </p>
+      </div>
+
+      <div class="demo-toolbar">
+        <span style="font-size:0.84rem; font-weight:600; color:var(--ink-secondary);">5 Real-World Rollout Videos (Muted · Looping)</span>
+        <div class="toolbar-right">
+          <div class="speed-group" aria-label="Playback speed for all real-world videos">
+            <button class="speed-btn" data-real-speed="1" type="button">1×</button>
+            <button class="speed-btn active" data-real-speed="2" type="button">2×</button>
+            <button class="speed-btn" data-real-speed="4" type="button">4×</button>
+          </div>
+          <button id="real-play-all" class="btn btn-outline btn-sm" type="button">Play All</button>
+          <button id="real-pause-all" class="btn btn-outline btn-sm" type="button">Pause All</button>
+        </div>
+      </div>
+
+      <div id="real-video-grid" class="real-video-grid"></div>
+    </div>
+  </section>
+
+  <!-- GR1 Simulation Video Demos (Compact 6x4 All-24 Success Grid) -->
+  <section id="gr1-demos" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Simulation Evaluation · RoboCasa GR1 (All 24 Tasks)</div>
+        <h2 class="section-title">GR1 Humanoid Rollout Demos (24 Tasks)</h2>
+        <p class="section-subtitle">
+          Autonomous EgoMoT success rollouts across all 24 RoboCasa GR1 tabletop tasks (6 articulated-object + 18 object-rearrangement).
+        </p>
+      </div>
+
+      <div class="demo-toolbar">
+        <div class="filter-pills">
+          <button class="tab-btn btn-sm active" data-gr1-filter="all" type="button">All (24)</button>
+          <button class="tab-btn btn-sm" data-gr1-filter="artic" type="button">Articulated (6)</button>
+          <button class="tab-btn btn-sm" data-gr1-filter="rearr" type="button">Rearrangement (18)</button>
+        </div>
+        <div class="toolbar-right">
+          <div class="speed-group" aria-label="Playback speed for GR1 videos">
+            <button class="speed-btn active" data-gr1-speed="1" type="button">1×</button>
+            <button class="speed-btn" data-gr1-speed="2" type="button">2×</button>
+          </div>
+          <button id="gr1-play-all" class="btn btn-outline btn-sm" type="button">Play All</button>
+          <button id="gr1-pause-all" class="btn btn-outline btn-sm" type="button">Pause All</button>
+        </div>
+      </div>
+
+      <div id="gr1-video-grid" class="gr1-compact-grid"></div>
+    </div>
+  </section>
+
+  <!-- Method Section -->
+  <section id="method" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Architecture · Mixture-of-Transformers</div>
+        <h2 class="section-title">Keeping the Human Motion Expert Active</h2>
+        <p class="section-subtitle">
+          EgoMoT couples a pretrained VLM backbone with two independently parameterized experts connected through layer-aligned asymmetric attention.
+        </p>
+      </div>
+
+      <div class="expert-grid">
+        <div class="expert-card ego">
+          <h3>Ego Expert (Human Motion Prior)</h3>
+          <p>
+            Pretrained on 2,000 hours of egocentric human videos to predict 3D hand-motion trajectories. Keeps its own action parameterization and never needs retargeting into robot joint space.
+          </p>
+        </div>
+        <div class="expert-card robot">
+          <h3>Robot Expert (Flow-Matching Actions)</h3>
+          <p>
+            Generates continuous robot action chunks via flow matching. Reads both VLM semantic context and Ego hidden states at every transformer layer, requiring zero human input at deployment.
+          </p>
+        </div>
+        <div class="expert-card attn">
+          <h3>Asymmetric Layer-Aligned Attention</h3>
+          <p>
+            Unidirectional mask (<strong>VLM → Ego → Robot</strong>) transfers motion features across all depths while preventing robot proprioception and action noise from corrupting the Ego pathway.
+          </p>
+        </div>
+      </div>
+
+      <div class="card figure-card">
+        <img src="assets/figures/figure2.png" alt="EgoMoT Architecture" data-zoom />
+        <div class="figure-caption">
+          <strong>EgoMoT Architecture &amp; Three-Stage Training.</strong> (1) Human-motion pretraining trains the Ego expert on egocentric videos; (2) Mixed pretraining co-trains with multi-embodiment robot data; (3) Target fine-tuning adapts to the target robot while keeping the Ego expert active via asymmetric attention. Click image to zoom.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quantitative Results & Analysis -->
+  <section id="results" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Benchmarks &amp; Analysis</div>
+        <h2 class="section-title">Quantitative Results &amp; Scaling Laws</h2>
+        <p class="section-subtitle">
+          State-of-the-art performance across WAM, LAM, and VLA families on RoboCasa GR1 (1,200 rollouts) and consistent gains on real-world bimanual manipulation.
+        </p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab-target="tab-gr1" type="button">RoboCasa GR1 (24 Tasks)</button>
+        <button class="tab-btn" data-tab-target="tab-real" type="button">Real-World SO-101 (5 Tasks)</button>
+        <button class="tab-btn" data-tab-target="tab-ablation" type="button">Ablation Studies</button>
+      </div>
+
+      <!-- Tab 1: GR1 Main Table -->
+      <div id="tab-gr1" class="tab-panel active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Venue</th>
+                <th>Cup→Drawer</th>
+                <th>Potato→Microw.</th>
+                <th>Bottle→Cabinet</th>
+                <th>Board→Box</th>
+                <th>Mat→Shelf</th>
+                <th>Plate→Bowl</th>
+                <th>Plate→Plate</th>
+                <th>Tray→Plate</th>
+                <th>Avg. (24)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group-row"><td colspan="11">WAM-based</td></tr>
+              <tr><td>Being-H0.7</td><td>NeurIPS '26</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>49.2</td></tr>
+              <tr><td>DiT4DiT</td><td>NeurIPS '26</td><td>52.0</td><td>36.0</td><td>48.0</td><td>48.0</td><td>18.0</td><td>56.0</td><td>58.0</td><td>56.0</td><td>50.8</td></tr>
+              <tr><td>LDA-1B</td><td>RSS '26</td><td>41.0</td><td>41.0</td><td>76.0</td><td>69.0</td><td>24.0</td><td>53.0</td><td>61.0</td><td>63.0</td><td>55.4</td></tr>
+              <tr><td>Fast-WAM</td><td>NeurIPS '26</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>76.3</td></tr>
+              <tr><td>LAWA</td><td>arXiv '26</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>80.8</td></tr>
+              <tr class="group-row"><td colspan="11">LAM-based</td></tr>
+              <tr><td>UniVLA</td><td>RSS '25</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>51.2</td></tr>
+              <tr><td>VLA-UniT</td><td>NeurIPS '26</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>66.7</td></tr>
+              <tr><td>WALA</td><td>arXiv '26</td><td>86.0</td><td>78.0</td><td>82.0</td><td>66.0</td><td>42.0</td><td>72.0</td><td>92.0</td><td>98.0</td><td>75.2</td></tr>
+              <tr class="group-row"><td colspan="11">VLA-based</td></tr>
+              <tr><td>π<sub>0</sub></td><td>RSS '25</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>13.6</td></tr>
+              <tr><td>π<sub>0.5</sub></td><td>CoRL '25</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>37.0</td></tr>
+              <tr><td>GR00T-N1.6</td><td>Tech. Report '25</td><td>8.5</td><td>41.5</td><td>51.5</td><td>46.5</td><td>28.5</td><td>57.0</td><td>78.7</td><td>71.0</td><td>47.6</td></tr>
+              <tr><td>FLARE</td><td>CoRL '25</td><td>46.0</td><td>30.0</td><td>66.0</td><td>54.0</td><td>26.0</td><td>50.0</td><td>76.0</td><td>64.0</td><td>55.0</td></tr>
+              <tr><td>ABot-M0</td><td>Tech. Report '26</td><td>48.0</td><td>50.0</td><td>86.0</td><td>58.0</td><td>26.0</td><td>54.0</td><td>64.0</td><td>68.0</td><td>58.3</td></tr>
+              <tr><td>JoyAI-RA 0.1</td><td>Tech. Report '26</td><td>48.0</td><td>70.0</td><td>84.0</td><td>46.0</td><td>14.0</td><td>48.0</td><td>88.0</td><td>88.0</td><td>63.2</td></tr>
+              <tr><td>ACE-Ego-0</td><td>CoRL '26</td><td>36.0</td><td>58.0</td><td>78.0</td><td>84.0</td><td>44.0</td><td>68.0</td><td>98.0</td><td>90.0</td><td>72.8</td></tr>
+              <tr class="ours-row">
+                <td>EgoMoT (Ours)</td><td>Our Method</td><td>56.0</td><td>70.0</td><td>80.0</td><td>92.0</td><td>68.0</td><td>94.0</td><td>94.0</td><td>90.0</td><td>82.8</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Real-World Table -->
+      <div id="tab-real" class="tab-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Real-World Task (Bimanual SO-101)</th>
+                <th>Demos</th>
+                <th>Trials</th>
+                <th>π<sub>0.5</sub></th>
+                <th>GR00T-N1.6</th>
+                <th>Robot-only</th>
+                <th>EgoMoT (Ours)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Green–Red Block Sort</td><td>50</td><td>20</td><td>12/20 (60%)</td><td>11/20 (55%)</td><td>9/20 (45%)</td><td><strong>14/20 (70%)</strong></td></tr>
+              <tr><td>Banana–Apple–Starfruit Arrangement</td><td>50</td><td>20</td><td>13/20 (65%)</td><td>11/20 (55%)</td><td>10/20 (50%)</td><td><strong>13/20 (65%)</strong></td></tr>
+              <tr><td>Red Block Relay</td><td>50</td><td>20</td><td>13/20 (65%)</td><td>10/20 (50%)</td><td>8/20 (40%)</td><td><strong>12/20 (60%)</strong></td></tr>
+              <tr><td>Blue–Red Block Stack</td><td>50</td><td>20</td><td>10/20 (50%)</td><td>10/20 (50%)</td><td>7/20 (35%)</td><td><strong>13/20 (65%)</strong></td></tr>
+              <tr><td>Green Block Drawer Storage</td><td>50</td><td>20</td><td>13/20 (65%)</td><td>12/20 (60%)</td><td>11/20 (55%)</td><td><strong>14/20 (70%)</strong></td></tr>
+              <tr class="ours-row">
+                <td>Macro-Average (%)</td><td>--</td><td>--</td><td>61.0%</td><td>54.0%</td><td>45.0%</td><td>66.0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: Ablations -->
+      <div id="tab-ablation" class="tab-panel">
+        <div class="ablation-grid">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Training-Strategy Ablation</th><th>Ego</th><th>Robot</th><th>Artic. (6)</th><th>Rearr. (18)</th><th>Avg. (24)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>No pretraining</td><td>--</td><td>--</td><td>58.0</td><td>72.0</td><td>68.5</td></tr>
+                <tr><td>Robot only</td><td>--</td><td>✓</td><td>64.5</td><td>76.1</td><td>73.2</td></tr>
+                <tr><td>Ego only</td><td>✓</td><td>--</td><td>66.5</td><td>78.9</td><td>75.8</td></tr>
+                <tr class="ours-row"><td>Full EgoMoT</td><td>✓</td><td>✓</td><td>72.7</td><td>86.1</td><td>82.8</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Architectural Ablation</th><th>Artic. (6)</th><th>Rearr. (18)</th><th>Avg. (24)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>No Ego → Robot</td><td>65.4</td><td>75.8</td><td>73.2</td></tr>
+                <tr><td>Bidirectional attention</td><td>70.1</td><td>81.3</td><td>78.5</td></tr>
+                <tr><td>No VLM → Robot</td><td>63.6</td><td>74.4</td><td>71.7</td></tr>
+                <tr><td>Final-layer Ego fusion</td><td>71.0</td><td>83.4</td><td>80.3</td></tr>
+                <tr><td>Final-layer VLM features</td><td>51.4</td><td>66.2</td><td>62.5</td></tr>
+                <tr><td>Stop-gradient at Ego</td><td>66.9</td><td>78.5</td><td>75.6</td></tr>
+                <tr class="ours-row"><td>Full EgoMoT</td><td>72.7</td><td>86.1</td><td>82.8</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main-Paper Visual Analysis (2-column) -->
+      <div class="analysis-grid">
+        <div class="card figure-card">
+          <img src="assets/figures/ego_scaling.png" alt="Egocentric Data Scaling Curve" data-zoom />
+          <div class="figure-caption">
+            <strong>Egocentric-Data Scaling on GR1.</strong> Scaling human video data from 12.5% to 100% under a fixed robot budget monotonically improves 24-task success from 75.6% to 82.8% (+7.2 pp).
+          </div>
+        </div>
+        <div class="card figure-card">
+          <img src="assets/figures/figure3.png" alt="Qualitative Comparison With and Without Ego Pretraining" data-zoom />
+          <div class="figure-caption">
+            <strong>Qualitative Comparisons.</strong> With Ego pretraining, policies reach and grasp reliably on the first attempt; without it, policies miss contacts or time out in both GR1 and real-world tasks.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BibTeX -->
+  <section id="bibtex" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow ego-tone">Citation</div>
+        <h2 class="section-title">BibTeX</h2>
+      </div>
+
+      <div class="bib-card">
+        <button id="copy-bib" class="copy-btn" type="button">Copy BibTeX</button>
+        <pre id="bib-code">@article{zhang2026egomot,
+  title   = {EgoMoT: Mixture-of-Transformers for Transferring Egocentric Human Motion to Robot Policies},
+  author  = {Zhang, Lingfeng and Liu, Chunkang and Zhang, Tianyi and Liang, Xiaojun and Hu, Jie and Ding, Wenbo},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <strong>EgoMoT</strong> · Tsinghua University · Pengcheng Laboratory · Meituan Robotics
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <button id="lightbox-close" class="lightbox-close" aria-label="Close" type="button">&times;</button>
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
